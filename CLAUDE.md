@@ -10,9 +10,11 @@ Local PHP in PATH is 8.0 (WAMP): run artisan/composer/tests with `/c/wamp64/bin/
 - Don't re-read a file right after editing; Edit/Write already validate.
 
 ## Deploy (GitHub Actions → FTP to Hostinger; user deploys themselves)
-- `deploy-frontend`: builds, uploads `invoice-frontend/out/` → API-less static host (`mediumspringgreen-…hostingersite.com`).
-- `deploy-api`: uploads `invoice-api/` → `plum-viper-529383.hostingersite.com/public_html` (composer name `laravel/invoice-api`).
-- Migrations run manually over SSH: `cd ~/domains/plum-viper-529383.hostingersite.com/public_html && php artisan migrate --force && php artisan optimize:clear`.
+- Hosting moved 2026-11-17 to the new Hostinger Unlimited plan: server `45.84.206.108`, SSH `ssh -i ~/.ssh/hostinger_deploy -p 65002 u691429546@45.84.206.108`.
+- `deploy-frontend`: builds, uploads `invoice-frontend/out/` → API-less static host (`eminent-aliceblue-toad-04.hostingersite.com`). `NEXT_PUBLIC_API_URL` comes from secret `API_URL` (`https://bustling-darkseagreen-pony-31.hostingersite.com/api`).
+- `deploy-api`: uploads `invoice-api/` → `bustling-darkseagreen-pony-31.hostingersite.com/public_html` (composer name `laravel/invoice-api`). The server's `.env` is NOT uploaded/overwritten (excluded) — edit it over SSH.
+- Migrations run manually over SSH: `cd ~/domains/bustling-darkseagreen-pony-31.hostingersite.com/public_html && php artisan migrate --force && php artisan optimize:clear`.
+- Secrets used: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` (frontend), `FTP_API_SERVER`, `FTP_API_USERNAME`, `FTP_API_PASSWORD` (API), `API_URL`. `DB_*` / `API_APP_URL` are no longer used.
 - **Deploy FE + BE together** — PDF auth uses the `Authorization` header (no `?token=` in URLs); deploying one side alone breaks PDFs.
 
 ## Frontend architecture (`invoice-frontend`)
