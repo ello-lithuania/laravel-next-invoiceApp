@@ -1,12 +1,22 @@
 'use client'
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { getToken } from '@/lib/api'
 
 gsap.registerPlugin(ScrollTrigger)
 
 export default function Home() {
+  const router = useRouter()
+
+  // Signed-in users skip the landing page. An expired token is fine here:
+  // the dashboard's first API call gets a 401, which clears it and goes to /login.
+  useEffect(() => {
+    if (getToken()) router.replace('/dashboard')
+  }, [router])
+
   const heroRef = useRef<HTMLDivElement>(null)
   const howItWorksRef = useRef<HTMLDivElement>(null)
   const statsRef = useRef<HTMLDivElement>(null)

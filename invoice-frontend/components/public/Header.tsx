@@ -1,14 +1,15 @@
 'use client'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { getToken } from '@/lib/api'
 
 export default function Header() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    setIsLoggedIn(!!token)
+    // The token lives in a cookie (lib/api.ts), not in localStorage.
+    setIsLoggedIn(!!getToken())
 
     const handleScroll = () => {
       setScrolled(window.scrollY > 20)
