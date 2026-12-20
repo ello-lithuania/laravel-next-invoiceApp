@@ -18,6 +18,16 @@ class StoreInvoiceRequest extends FormRequest
     {
         return [
             'client_id' => $this->clientIdRules(),
+            // Set when the invoice is created from a monthly plan.
+            'monthly_plan_id' => [
+                'nullable',
+                'integer',
+                function ($attribute, $value, $fail) {
+                    if (! $this->user()->monthlyPlans()->where('id', $value)->exists()) {
+                        $fail('Invalid monthly plan.');
+                    }
+                },
+            ],
             'invoice_date' => 'required|date',
             'due_date' => 'required|date|after_or_equal:invoice_date',
             'notes' => 'nullable|string',

@@ -7,6 +7,7 @@ use App\Http\Controllers\CatalogItemController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\MonthlyPlanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\TimeEntryController;
@@ -76,6 +77,11 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/catalog-items', [CatalogItemController::class, 'store']);
     Route::put('/catalog-items/{id}', [CatalogItemController::class, 'update']);
     Route::delete('/catalog-items/{id}', [CatalogItemController::class, 'destroy']);
+
+    Route::get('/monthly-plans', [MonthlyPlanController::class, 'index']);
+    Route::post('/monthly-plans', [MonthlyPlanController::class, 'store']);
+    Route::put('/monthly-plans/{id}', [MonthlyPlanController::class, 'update']);
+    Route::delete('/monthly-plans/{id}', [MonthlyPlanController::class, 'destroy']);
 
     Route::get('/stats', [StatsController::class, 'index']);
     Route::get('/stats/clients', [StatsController::class, 'clientBreakdown']);

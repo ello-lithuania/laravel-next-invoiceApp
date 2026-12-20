@@ -90,6 +90,7 @@ class InvoiceController extends Controller
                 'series' => $series,
                 'number' => $nextNumber,
                 'client_id' => $validated['client_id'],
+                'monthly_plan_id' => $validated['monthly_plan_id'] ?? null,
                 'invoice_date' => $validated['invoice_date'],
                 'due_date' => $validated['due_date'],
                 'notes' => $validated['notes'] ?? null,
@@ -512,6 +513,8 @@ class InvoiceController extends Controller
                 'series' => $series,
                 'number' => $nextNumber,
                 'client_id' => $invoice->client_id,
+                // A copy of a plan's invoice is that plan's next invoice.
+                'monthly_plan_id' => $invoice->monthly_plan_id,
                 'invoice_date' => now()->toDateString(),
                 'due_date' => now()->addDays(14)->toDateString(),
                 'notes' => $invoice->notes,

@@ -26,6 +26,7 @@ const STATIC: Item[] = [
   { id: 'p-dash', group: 'Page', label: 'Dashboard', href: '/dashboard', icon: ICON.page },
   { id: 'p-inv', group: 'Page', label: 'Invoices', href: '/invoices', icon: ICON.page },
   { id: 'p-cli', group: 'Page', label: 'Clients', href: '/clients', icon: ICON.page },
+  { id: 'p-plans', group: 'Page', label: 'Monthly Plans', href: '/monthly-plans', icon: ICON.page },
   { id: 'p-time', group: 'Page', label: 'Time Tracking', href: '/time-tracking', icon: ICON.page },
   { id: 'p-year', group: 'Page', label: 'Year Summary', href: '/year-summary', icon: ICON.page },
   { id: 'p-prof', group: 'Page', label: 'Profile', href: '/profile', icon: ICON.page },

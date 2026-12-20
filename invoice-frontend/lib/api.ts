@@ -214,6 +214,7 @@ export interface Invoice {
   id: number
   user_id: number
   client_id: number
+  monthly_plan_id?: number | null
   series: string
   number: number
   invoice_date: string
@@ -409,7 +410,7 @@ export const invoices = {
     api<string[]>('/invoices/months'),
   get: (id: number) => 
     api<Invoice>(`/invoices/${id}`),
-  create: (data: { client_id: number; invoice_date: string; due_date: string; notes?: string; items: Omit<InvoiceItem, 'id' | 'invoice_id' | 'total'>[] }) => 
+  create: (data: { client_id: number; monthly_plan_id?: number | null; invoice_date: string; due_date: string; notes?: string; items: Omit<InvoiceItem, 'id' | 'invoice_id' | 'total'>[] }) => 
     api<Invoice>('/invoices', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: number, data: { client_id: number; invoice_date: string; due_date: string; notes?: string; items: Omit<InvoiceItem, 'id' | 'invoice_id' | 'total'>[] }) => 
     api<Invoice>(`/invoices/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
@@ -512,6 +513,53 @@ export const catalog = {
     api<CatalogItem>(`/catalog-items/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: number) =>
     api<{ message: string }>(`/catalog-items/${id}`, { method: 'DELETE' }),
+}
+
+// A recurring monthly arrangement with a client: who, how much, what for, and
+// whether it gets an invoice. `client_name` is always the display name (the
+// listed client's name, or the one typed by hand when client_id is null).
+export interface MonthlyPlanInvoice {
+  id: number
+  monthly_plan_id: number
+  series: string
+  number: number
+  status: InvoiceStatus
+  invoice_date: string
+  total: number
+}
+
+export interface MonthlyPlan {
+  id: number
+  client_id: number | null
+  client_name: string
+  amount: string
+  services: string | null
+  invoiced: boolean
+  client?: { id: number; name: string } | null
+  // Invoices issued for this plan in the requested month (newest first).
+  invoices?: MonthlyPlanInvoice[]
+  created_at: string
+  updated_at: string
+}
+
+export interface MonthlyPlanPayload {
+  client_id: number | null
+  client_name: string | null
+  amount: number
+  services: string | null
+  invoiced: boolean
+}
+
+export const monthlyPlans = {
+  // month = 'YYYY-MM'; defaults to the current month on the API side.
+  list: (month?: string) =>
+    api<MonthlyPlan[]>(`/monthly-plans${month ? `?month=${month}` : ''}`),
+  create: (data: MonthlyPlanPayload) =>
+    api<MonthlyPlan>('/monthly-plans', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: number, data: MonthlyPlanPayload) =>
+    api<MonthlyPlan>(`/monthly-plans/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id: number) =>
+    api<{ message: string }>(`/monthly-plans/${id}`, { method: 'DELETE' }),
 }
 
 export const password = {

@@ -15,6 +15,7 @@ class Invoice extends Model
     protected $fillable = [
         'user_id',
         'client_id',
+        'monthly_plan_id',
         'series',
         'number',
         'invoice_date',
@@ -37,6 +38,11 @@ class Invoice extends Model
     public function client()
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function monthlyPlan()
+    {
+        return $this->belongsTo(MonthlyPlan::class);
     }
 
     public function items()

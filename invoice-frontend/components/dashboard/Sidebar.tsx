@@ -44,6 +44,16 @@ const navItems = [
     ),
   },
   {
+    label: 'Monthly Plans',
+    href: '/monthly-plans',
+    icon: (
+      <svg className="shrink-0 fill-current" width="16" height="16" viewBox="0 0 16 16">
+        <path d="M5 0a1 1 0 0 1 1 1v1h4V1a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3h1V1a1 1 0 0 1 1-1ZM2 7v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7H2Z" />
+        <path d="M4 9h2v2H4V9Zm3 0h2v2H7V9Zm3 0h2v2h-2V9Z" />
+      </svg>
+    ),
+  },
+  {
     label: 'Time Tracking',
     href: '/time-tracking',
     icon: (

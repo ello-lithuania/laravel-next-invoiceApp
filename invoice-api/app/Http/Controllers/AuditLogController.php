@@ -11,7 +11,7 @@ class AuditLogController extends Controller
         $query = $request->user()->auditLogs()->latest();
 
         $category = $request->get('category');
-        $allowed = ['invoice', 'client', 'auth', 'security'];
+        $allowed = ['invoice', 'client', 'plan', 'auth', 'security'];
         if ($category && in_array($category, $allowed, true)) {
             $query->where('category', $category);
         }

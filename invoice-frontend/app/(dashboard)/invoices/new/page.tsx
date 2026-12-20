@@ -2,9 +2,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { invoices, clients as clientsApi, Client, ClientHistory, ClientHistoryItem } from '@/lib/api'
+import { invoices, clients as clientsApi, monthlyPlans, Client, ClientHistory, ClientHistoryItem, MonthlyPlan } from '@/lib/api'
 import { toast } from 'react-toastify'
-import { refreshStats, addOneMonth, getErrorMessage } from '@/lib/utils'
+import { refreshStats, addOneMonth, getErrorMessage, formatCurrency } from '@/lib/utils'
 import InvoiceForm from '@/components/invoices/InvoiceForm'
 import ClientHistoryPanel from '@/components/invoices/ClientHistoryPanel'
 import { emptyItem, type InvoiceFormValues } from '@/components/invoices/types'
@@ -18,6 +18,9 @@ export default function NewInvoice() {
   const [historyLoading, setHistoryLoading] = useState(false)
   const [repeating, setRepeating] = useState(false)
   const [loading, setLoading] = useState(true)
+  // Set when opened from Monthly Plans (/invoices/new?plan=ID): prefills the
+  // form and links the new invoice to the plan.
+  const [plan, setPlan] = useState<MonthlyPlan | null>(null)
   const [form, setForm] = useState<InvoiceFormValues>({
     client_id: '',
     invoice_date: getToday(),
@@ -28,7 +31,30 @@ export default function NewInvoice() {
 
   useEffect(() => {
     loadClients()
+    loadPlan()
   }, [])
+
+  // Static export: read the query string directly (useSearchParams would need
+  // a Suspense boundary around the whole page).
+  const loadPlan = async () => {
+    const id = Number(new URLSearchParams(window.location.search).get('plan'))
+    if (!id) return
+    try {
+      const found = (await monthlyPlans.list()).find(p => p.id === id)
+      if (!found) { toast.error('That monthly plan no longer exists'); return }
+      setPlan(found)
+      // One line for the month: the plan's services (one line, as the item
+      // description is single-line) at the plan's monthly amount.
+      const description = (found.services ?? '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join(', ').slice(0, 500)
+      setForm(prev => ({
+        ...prev,
+        client_id: found.client_id ? String(found.client_id) : prev.client_id,
+        items: [{ description, unit: 'mėn.', quantity: 1, price: Number(found.amount) || 0 }],
+      }))
+    } catch (e: unknown) {
+      toast.error(getErrorMessage(e, 'Failed to load the monthly plan'))
+    }
+  }
 
   // Pull this client's billing history whenever the selected client changes,
   // so we can suggest the exact services + prices used for *them* before.
@@ -99,10 +125,10 @@ export default function NewInvoice() {
 
   const handleSubmit = async (value: InvoiceFormValues) => {
     try {
-      await invoices.create({ ...value, client_id: Number(value.client_id) })
+      await invoices.create({ ...value, client_id: Number(value.client_id), monthly_plan_id: plan?.id ?? null })
       refreshStats()
       toast.success('Invoice created successfully')
-      router.push('/invoices')
+      router.push(plan ? '/monthly-plans' : '/invoices')
     } catch (e: unknown) {
       toast.error(getErrorMessage(e, 'Failed to create invoice'))
     }
@@ -123,6 +149,21 @@ export default function NewInvoice() {
           <p className="text-gray-500 dark:text-gray-400">Create a new invoice</p>
         </div>
       </div>
+
+      {plan && (
+        <div className="rounded-xl border p-4 text-sm" style={{ background: 'var(--t-accent-soft)', borderColor: 'var(--t-border)' }}>
+          <p className="text-gray-700 dark:text-gray-200">
+            From monthly plan: <span className="font-semibold">{plan.client_name}</span>
+            {' · '}<span className="tabular-nums">{formatCurrency(Number(plan.amount))}</span> / month
+          </p>
+          {!plan.client_id && (
+            <p className="mt-1 text-gray-600 dark:text-gray-300">
+              This client isn&apos;t in your clients list — pick them below, or{' '}
+              <Link href="/clients/new" className="font-medium underline" style={{ color: 'var(--t-accent)' }}>add the client</Link> first.
+            </p>
+          )}
+        </div>
+      )}
 
       <InvoiceForm mode="create" value={form} onChange={setForm} clients={clients} onSubmit={handleSubmit}>
         {form.client_id && (

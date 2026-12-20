@@ -8,6 +8,7 @@ const filters = [
   { key: '', label: 'All' },
   { key: 'invoice', label: 'Invoices' },
   { key: 'client', label: 'Clients' },
+  { key: 'plan', label: 'Plans' },
   { key: 'security', label: 'Security' },
 ]
 
@@ -16,6 +17,7 @@ const filters = [
 const meta: Record<string, { color: string }> = {
   invoice: { color: '#10b981' },
   client: { color: 'var(--t-accent)' },
+  plan: { color: '#f59e0b' },
   security: { color: '#ef4444' },
   auth: { color: '#ef4444' },
   general: { color: 'var(--t-text-muted)' },
