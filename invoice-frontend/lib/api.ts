@@ -222,6 +222,8 @@ export interface Invoice {
   notes?: string
   total: number
   status: InvoiceStatus
+  // Day the money arrived; set only while status is 'paid'.
+  paid_at?: string | null
   client?: Client
   items?: InvoiceItem[]
 }
@@ -414,8 +416,9 @@ export const invoices = {
     api<Invoice>('/invoices', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: number, data: { client_id: number; invoice_date: string; due_date: string; notes?: string; items: Omit<InvoiceItem, 'id' | 'invoice_id' | 'total'>[] }) => 
     api<Invoice>(`/invoices/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-  updateStatus: (id: number, status: InvoiceStatus) =>
-    api<Invoice>(`/invoices/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) }),
+  // Marking paid stamps today; pass paidAt (YYYY-MM-DD) to correct the date.
+  updateStatus: (id: number, status: InvoiceStatus, paidAt?: string) =>
+    api<Invoice>(`/invoices/${id}/status`, { method: 'POST', body: JSON.stringify({ status, paid_at: paidAt }) }),
   delete: (id: number) => 
     api<{ message: string }>(`/invoices/${id}`, { method: 'DELETE' }),
   pdfBlobUrl: (id: number, opts?: { template?: string; download?: boolean }) => {

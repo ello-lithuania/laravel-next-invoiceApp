@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Invoice extends Model
 {
@@ -23,12 +24,38 @@ class Invoice extends Model
         'notes',
         'total',
         'status',
+        'paid_at',
     ];
 
     protected $casts = [
         'invoice_date' => 'date',
         'due_date' => 'date',
+        'paid_at' => 'date',
     ];
+
+    /**
+     * The date an invoice counts under in income figures: the day it was paid,
+     * or its issue date while the money hasn't arrived.
+     */
+    public const INCOME_DATE = 'COALESCE(invoices.paid_at, invoices.invoice_date)';
+
+    /** paid_at is set exactly while the invoice is paid. */
+    protected static function booted(): void
+    {
+        static::saving(function (Invoice $invoice) {
+            if ($invoice->status !== 'paid') {
+                $invoice->paid_at = null;
+            } elseif (! $invoice->paid_at) {
+                $invoice->paid_at = static::today()->toDateString();
+            }
+        });
+    }
+
+    /** Today where the business is, not in UTC. */
+    public static function today(): Carbon
+    {
+        return Carbon::today(config('app.business_timezone'));
+    }
 
     public function user()
     {

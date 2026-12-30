@@ -23,6 +23,12 @@ class UpdateInvoiceStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::in(Invoice::STATUSES)],
+            // Only with "paid": corrects the day the money arrived.
+            'paid_at' => [
+                'sometimes', 'required', 'date_format:Y-m-d',
+                'before_or_equal:'.Invoice::today()->toDateString(),
+                Rule::prohibitedIf($this->input('status') !== 'paid'),
+            ],
         ];
     }
 }

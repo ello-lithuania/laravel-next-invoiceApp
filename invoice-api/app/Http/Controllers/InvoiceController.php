@@ -222,12 +222,14 @@ class InvoiceController extends Controller
         $validated = $request->validated();
 
         $oldStatus = $invoice->status;
-        $invoice->update(['status' => $validated['status']]);
+        $invoice->update($validated);
 
+        $paidAt = $invoice->paid_at?->toDateString();
         Audit::log('invoice.status_changed', [
             'subject' => $invoice,
-            'description' => "Invoice {$invoice->series}-{$invoice->number}: {$oldStatus} → {$validated['status']}",
-            'meta' => ['from' => $oldStatus, 'to' => $validated['status']],
+            'description' => "Invoice {$invoice->series}-{$invoice->number}: {$oldStatus} → {$validated['status']}"
+                .($paidAt ? " ({$paidAt})" : ''),
+            'meta' => ['from' => $oldStatus, 'to' => $validated['status'], 'paid_at' => $paidAt],
         ]);
 
         return $invoice->load('client', 'items');
@@ -486,7 +488,14 @@ class InvoiceController extends Controller
 
         $updated = $request->user()->invoices()
             ->whereIn('id', $validated['ids'])
-            ->update(['status' => $validated['status']]);
+            ->update([
+                'status' => $validated['status'],
+                // A mass update skips the model's saving hook. Already-paid
+                // invoices keep their date.
+                'paid_at' => $validated['status'] === 'paid'
+                    ? DB::raw("COALESCE(paid_at, '".Invoice::today()->toDateString()."')")
+                    : null,
+            ]);
 
         Audit::log('invoice.bulk_status', [
             'description' => "{$updated} invoice(s) set to {$validated['status']}",

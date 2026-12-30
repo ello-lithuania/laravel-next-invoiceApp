@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Where the business is: decides which day (and so which tax year) "today"
+    // is. Timestamps stay in the UTC timezone above.
+    'business_timezone' => env('BUSINESS_TIMEZONE', 'Europe/Vilnius'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

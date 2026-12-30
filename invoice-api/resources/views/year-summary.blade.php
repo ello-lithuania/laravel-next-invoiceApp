@@ -171,7 +171,7 @@
             @endif
         </div>
 
-        <div class="footer-text">Generated {{ now()->format('Y-m-d H:i') }} · {{ $user->name }}</div>
+        <div class="footer-text">Paid invoices are counted in the month the money was received, unpaid ones in the month they were issued.<br>Generated {{ now()->format('Y-m-d H:i') }} · {{ $user->name }}</div>
     </div>
 </body>
 </html>

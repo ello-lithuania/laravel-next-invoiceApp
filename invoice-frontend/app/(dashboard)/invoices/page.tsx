@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/Skeleton'
 import ConfirmModal from '@/components/ConfirmModal'
 import SearchableSelect from '@/components/SearchableSelect'
 import StatusOptions from '@/components/StatusOptions'
+import PaidDate from '@/components/invoices/PaidDate'
 
 const statusOptions = [
   { value: '', label: 'All statuses' },
@@ -171,10 +172,10 @@ function InvoicesContent() {
     })
   }
 
-  const handleStatusChange = async (id: number, status: InvoiceStatus) => {
+  const handleStatusChange = async (id: number, status: InvoiceStatus, paidAt?: string) => {
     try {
-      await invoices.updateStatus(id, status)
-      toast.success('Status updated')
+      await invoices.updateStatus(id, status, paidAt)
+      toast.success(paidAt ? 'Paid date updated' : 'Status updated')
       loadInvoices()
       refreshStats()
     } catch (e: unknown) {
@@ -524,6 +525,7 @@ function InvoicesContent() {
                     >
                       <StatusOptions />
                     </select>
+                    <div className="mt-1 pl-3"><PaidDate paidAt={inv.paid_at} onChange={d => handleStatusChange(inv.id, 'paid', d)} /></div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-1">
@@ -634,13 +636,16 @@ function InvoicesContent() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <select
-                      value={inv.status}
-                      onChange={(e) => { const v = e.target.value; if (isInvoiceStatus(v)) handleStatusChange(inv.id, v) }}
-                      className={`px-3 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${statusColors[inv.status]}`}
-                    >
-                      <StatusOptions />
-                    </select>
+                    <div className="flex flex-col items-start gap-1">
+                      <select
+                        value={inv.status}
+                        onChange={(e) => { const v = e.target.value; if (isInvoiceStatus(v)) handleStatusChange(inv.id, v) }}
+                        className={`px-3 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${statusColors[inv.status]}`}
+                      >
+                        <StatusOptions />
+                      </select>
+                      <PaidDate paidAt={inv.paid_at} onChange={d => handleStatusChange(inv.id, 'paid', d)} />
+                    </div>
                     <div className="flex items-center gap-4">
                       <button onClick={() => previewPdf(inv)} className="text-green-400 hover:text-green-300 text-sm transition-colors">PDF</button>
                       <Link href={`/invoices/edit?id=${inv.id}`} className="text-blue-500 hover:text-blue-400 text-sm transition-colors">Edit</Link>

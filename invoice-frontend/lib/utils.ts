@@ -52,6 +52,13 @@ export function formatDate(value?: string | null): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+// Today as YYYY-MM-DD in the user's own timezone. toISOString() would give the
+// UTC day, which is still yesterday just after midnight in Lithuania.
+export function localToday(): string {
+  const d = new Date()
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+}
+
 // Invoice line-item units, as they print on the PDF. Older invoices may carry a
 // unit that's no longer offered (e.g. "pcs" before it became "vnt.") — the
 // selects keep such a value as an extra option instead of silently dropping it.

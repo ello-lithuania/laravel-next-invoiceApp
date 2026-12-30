@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invoice;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -51,21 +52,18 @@ class StatsController extends Controller
     public function clientBreakdown(Request $request)
     {
         $user = $request->user();
-        $year = (int) ($request->get('year') ?? now()->year);
-
-        $start = Carbon::create($year, 1, 1)->startOfDay();
-        $end = Carbon::create($year, 12, 31)->endOfDay();
+        $year = (int) ($request->get('year') ?? Invoice::today()->year);
 
         // Total paid income for the year (basis for percentage)
         $yearTotal = (float) $user->invoices()
             ->where('status', 'paid')
-            ->whereBetween('invoice_date', [$start, $end])
+            ->whereRaw(...$this->incomeYear($year))
             ->sum('total');
 
         $rows = $user->invoices()
             ->join('clients', 'invoices.client_id', '=', 'clients.id')
             ->where('invoices.status', 'paid')
-            ->whereBetween('invoices.invoice_date', [$start, $end])
+            ->whereRaw(...$this->incomeYear($year))
             ->selectRaw('clients.name, SUM(invoices.total) as total, COUNT(*) as count')
             ->groupBy('clients.id', 'clients.name')
             ->orderByDesc('total')
@@ -89,11 +87,21 @@ class StatsController extends Controller
         ]);
     }
 
+    /** whereRaw() arguments: invoices whose income date falls in $year. */
+    private function incomeYear(int $year): array
+    {
+        return [
+            Invoice::INCOME_DATE.' >= ? AND '.Invoice::INCOME_DATE.' < ?',
+            ["{$year}-01-01", ($year + 1).'-01-01'],
+        ];
+    }
+
     public function quickStats(Request $request)
     {
         $user = $request->user();
 
-        $year = (int) now()->year;
+        $today = Invoice::today();
+        $year = $today->year;
 
         // Single aggregate pass over invoices instead of separate queries.
         $agg = $user->invoices()
@@ -103,23 +111,23 @@ class StatsController extends Controller
                 COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) as paid_count,
                 COALESCE(SUM(CASE WHEN status NOT IN ('paid', 'overdue') THEN 1 ELSE 0 END), 0) as unpaid_count,
                 COALESCE(SUM(CASE WHEN status NOT IN ('paid', 'overdue') THEN total ELSE 0 END), 0) as unpaid_total,
-                COALESCE(SUM(CASE WHEN status = 'paid' AND YEAR(invoice_date) = {$year} THEN total ELSE 0 END), 0) as year_revenue
+                COALESCE(SUM(CASE WHEN status = 'paid' AND YEAR(paid_at) = {$year} THEN total ELSE 0 END), 0) as year_revenue
             ")
             ->first();
 
         // Last 6 months of paid revenue (oldest → newest) for the sparkline,
         // plus this-month-vs-last-month trend. One grouped query.
-        $since = Carbon::now()->startOfMonth()->subMonths(5);
+        $since = $today->copy()->startOfMonth()->subMonths(5)->toDateString();
         $monthly = $user->invoices()
             ->where('status', 'paid')
-            ->where('invoice_date', '>=', $since)
-            ->selectRaw("DATE_FORMAT(invoice_date, '%Y-%m') as ym, COALESCE(SUM(total), 0) as total")
+            ->where('paid_at', '>=', $since)
+            ->selectRaw("DATE_FORMAT(paid_at, '%Y-%m') as ym, COALESCE(SUM(total), 0) as total")
             ->groupBy('ym')
             ->pluck('total', 'ym');
 
         $sparkline = [];
         for ($i = 5; $i >= 0; $i--) {
-            $key = Carbon::now()->startOfMonth()->subMonths($i)->format('Y-m');
+            $key = $today->copy()->startOfMonth()->subMonths($i)->format('Y-m');
             $sparkline[] = round((float) ($monthly[$key] ?? 0), 2);
         }
 
@@ -140,7 +148,7 @@ class StatsController extends Controller
 
         $paidRatioSparkline = [];
         for ($i = 5; $i >= 0; $i--) {
-            $key = Carbon::now()->startOfMonth()->subMonths($i)->format('Y-m');
+            $key = $today->copy()->startOfMonth()->subMonths($i)->format('Y-m');
             $row = $monthlyCounts[$key] ?? null;
             $paidRatioSparkline[] = $row && $row->total > 0 ? (int) round($row->paid / $row->total * 100) : 0;
         }
@@ -162,11 +170,11 @@ class StatsController extends Controller
 
     private function buildYearData($user, int $year): array
     {
-        $startOfYear = Carbon::create($year, 1, 1)->startOfDay();
-        $endOfYear = Carbon::create($year, 12, 31)->endOfDay();
-
+        // Paid invoices belong to the year the money arrived, unpaid ones to the
+        // year they were issued — so an unpaid December invoice moves to the
+        // next year once it's paid there.
         $invoices = $user->invoices()
-            ->whereBetween('invoice_date', [$startOfYear, $endOfYear])
+            ->whereRaw(...$this->incomeYear($year))
             // Exclude "overdue" (= written-off / won't-pay) — it isn't revenue
             // nor outstanding, so it shouldn't count anywhere in the year summary
             // (total, outstanding, monthly, clients or hours).
@@ -205,7 +213,7 @@ class StatsController extends Controller
         $months = [];
         $monthsWithRevenue = [];
         for ($m = 1; $m <= 12; $m++) {
-            $monthInvoices = $invoices->filter(fn ($i) => (int) $i->invoice_date->format('n') === $m);
+            $monthInvoices = $invoices->filter(fn ($i) => ($i->paid_at ?? $i->invoice_date)->month === $m);
             $monthTotal = $monthInvoices->sum('total');
 
             $months[] = [
@@ -228,7 +236,8 @@ class StatsController extends Controller
             // The current month (of the current year) is still in progress, so its
             // partial total shouldn't be eligible for "worst" — early in the month
             // it would always look like the lowest.
-            $currentMonth = ($year === (int) now()->year) ? (int) now()->month : null;
+            $today = Invoice::today();
+            $currentMonth = $year === $today->year ? $today->month : null;
 
             // Find the best/worst month by total among months that had invoices.
             // (array_keys() against a scalar can't match the array rows, so scan.)
@@ -302,7 +311,7 @@ class StatsController extends Controller
     public function availableYears(Request $request)
     {
         $years = $request->user()->invoices()
-            ->selectRaw('YEAR(invoice_date) as year')
+            ->selectRaw('YEAR('.Invoice::INCOME_DATE.') as year')
             ->groupBy('year')
             ->orderBy('year', 'desc')
             ->pluck('year')
@@ -313,7 +322,7 @@ class StatsController extends Controller
 
     public function yearSummary(Request $request)
     {
-        $year = (int) $request->get('year', now()->year);
+        $year = (int) $request->get('year', Invoice::today()->year);
         $data = $this->buildYearData($request->user(), $year);
 
         return response()->json([
@@ -325,7 +334,7 @@ class StatsController extends Controller
     public function yearSummaryPdf(Request $request)
     {
         $user = $request->user();
-        $year = (int) $request->get('year', now()->year);
+        $year = (int) $request->get('year', Invoice::today()->year);
         $data = $this->buildYearData($user, $year);
 
         $pdf = Pdf::loadView('year-summary', [
